@@ -38,6 +38,17 @@ func runScreenshotCommand(ctx commandContext) {
 	path, _ := ctx.Args.String("--output")
 	if stream {
 		if port == "" {
+			// docopt types --port as a LIST because `ios forward` declares
+			// `[--port=<mapping>]...` (repeatable) and option definitions are
+			// merged across usage patterns — Args.String("--port") is therefore
+			// always empty here and the flag was silently ignored.
+			if v, ok := ctx.Args["--port"]; ok {
+				if list, isList := v.([]string); isList && len(list) > 0 {
+					port = list[0]
+				}
+			}
+		}
+		if port == "" {
 			port = "3333"
 		}
 		err := instruments.StartMJPEGStreamingServer(ctx.Device, port)
